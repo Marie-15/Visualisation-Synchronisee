@@ -1,3 +1,9 @@
 .scatterplotDivContainer{
-    height: 100%;
+    height: calc(100% - 30px);
+}
+
+.xAxisLabel,
+.yAxisLabel{
+    fill: #334155;
+    font-size: 12px;
 }

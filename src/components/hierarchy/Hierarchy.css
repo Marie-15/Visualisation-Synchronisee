@@ -1,0 +1,13 @@
+.hierarchyDivContainer{
+    height: calc(100% - 30px);
+}
+
+.nodeLabel{
+    font-size: 10px;
+    fill: #0f172a;
+    pointer-events: none;
+}
+
+.nodeShape{
+    transition: stroke-width 0.2s ease;
+}

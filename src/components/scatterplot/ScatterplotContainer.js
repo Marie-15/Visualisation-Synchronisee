@@ -3,11 +3,12 @@ import { useEffect, useRef } from 'react';
 import {useSelector, useDispatch} from 'react-redux'
 
 import ScatterplotD3 from './Scatterplot-d3';
-
-// TODO: import action methods from reducers
+import { setHoveredItem, setSelectedItems } from '../../redux/ItemInteractionSlice';
 
 function ScatterplotContainer({xAttributeName, yAttributeName}){
     const visData = useSelector(state =>state.dataSet)
+    const selectedItems = useSelector(state => state.itemInteraction.selectedItems);
+    const hoveredItem = useSelector(state => state.itemInteraction.hoveredItem);
     const dispatch = useDispatch();
 
     // every time the component re-render
@@ -50,27 +51,58 @@ function ScatterplotContainer({xAttributeName, yAttributeName}){
     // did update, called each time dependencies change, dispatch remain stable over component cycles
     useEffect(()=>{
         console.log("ScatterplotContainer useEffect with dependency [scatterplotData, xAttribute, yAttribute, scatterplotControllerMethods], called each time scatterplotData changes...");
+        const scatterplotD3 = scatterplotD3Ref.current;
+        if(!scatterplotD3){
+            return;
+        }
 
         const handleOnClick = function(itemData){
+            const hasItem = selectedItems.some(item => item.index === itemData.index);
+            if(hasItem){
+                dispatch(setSelectedItems(selectedItems.filter(item => item.index !== itemData.index)));
+            }else{
+                dispatch(setSelectedItems([...selectedItems, itemData]));
+            }
         }
         const handleOnMouseEnter = function(itemData){
+            dispatch(setHoveredItem(itemData));
         }
         const handleOnMouseLeave = function(){
+            dispatch(setHoveredItem(null));
+        }
+        const handleOnBrush = function(items){
+            dispatch(setSelectedItems(items));
         }
 
         const controllerMethods={
             handleOnClick,
             handleOnMouseEnter,
-            handleOnMouseLeave
+            handleOnMouseLeave,
+            handleOnBrush
         }
 
-        // get the current instance of scatterplotD3 from the Ref...
-        // call renderScatterplot of ScatterplotD3...;
-    },[visData,dispatch]);// if dependencies, useEffect is called after each data update, in our case only visData changes.
+        scatterplotD3.renderScatterplot(visData,xAttributeName,yAttributeName,controllerMethods);
+    },[visData,dispatch,xAttributeName,yAttributeName,selectedItems]);
+
+    useEffect(() => {
+        const scatterplotD3 = scatterplotD3Ref.current;
+        if(scatterplotD3){
+            scatterplotD3.highlightSelectedItems(selectedItems);
+        }
+    }, [selectedItems]);
+
+    useEffect(() => {
+        const scatterplotD3 = scatterplotD3Ref.current;
+        if(scatterplotD3){
+            scatterplotD3.highlightHoveredItem(hoveredItem);
+        }
+    }, [hoveredItem]);
 
     return(
-        <div ref={divContainerRef} className="scatterplotDivContainer col2">
-
+        <div className="col2 viewContainer">
+            <div className="viewTitle">Scatterplot ({xAttributeName} vs {yAttributeName})</div>
+            <div ref={divContainerRef} className="scatterplotDivContainer">
+            </div>
         </div>
     )
 }
